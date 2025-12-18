@@ -1,0 +1,30 @@
+-- Limpieza final y enriquecimiento geográfico de los viajes
+CREATE OR REPLACE TABLE
+  `proyecto-bigdata-460818.gcpdataset.viajes_limpios_finales_con_zona` AS
+SELECT
+    t.tpep_pickup_datetime,
+    t.tpep_dropoff_datetime,
+    t.passenger_count,
+    t.trip_distance,
+    t.fare_amount,
+    t.total_amount,
+    t.payment_type,
+    zpu.Zone AS pickup_zone,
+    zpu.Borough AS pickup_borough,
+    zdo.Zone AS dropoff_zone,
+    zdo.Borough AS dropoff_borough
+FROM `proyecto-bigdata-460818.gcpdataset.viajes_limpios` t
+JOIN `proyecto-bigdata-460818.gcpdataset.taxi_zones` zpu
+  ON t.PULocationID = zpu.LocationID
+JOIN `proyecto-bigdata-460818.gcpdataset.taxi_zones` zdo
+  ON t.DOLocationID = zdo.LocationID
+WHERE
+  EXTRACT(YEAR FROM t.tpep_pickup_datetime) BETWEEN 2022 AND 2024
+  AND EXTRACT(YEAR FROM t.tpep_dropoff_datetime) BETWEEN 2022 AND 2024
+  AND t.trip_distance > 0
+  AND t.fare_amount > 0
+  AND t.total_amount > 0
+  AND t.passenger_count BETWEEN 1 AND 4
+  AND t.payment_type IN (1, 2)
+  AND zpu.Borough IN ('Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island')
+  AND zdo.Borough IN ('Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island');

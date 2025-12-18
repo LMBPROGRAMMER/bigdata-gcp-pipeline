@@ -1,0 +1,49 @@
+import apache_beam as beam
+from apache_beam.options.pipeline_options import PipelineOptions
+import argparse
+
+# Configuración de la ruta del archivo (ajusta year y month según necesites)
+year = '2023'
+month = '01'
+archivo = f'gs://bcketgcp/parquet/viajes_{year}-{month}.parquet'
+
+# Definición del esquema para BigQuery
+schema = {
+    'fields': [
+        {'name': 'tpep_pickup_datetime', 'type': 'TIMESTAMP'},
+        {'name': 'tpep_dropoff_datetime', 'type': 'TIMESTAMP'},
+        {'name': 'passenger_count', 'type': 'FLOAT'},
+        {'name': 'trip_distance', 'type': 'FLOAT'},
+        {'name': 'PULocationID', 'type': 'INTEGER'},
+        {'name': 'DOLocationID', 'type': 'INTEGER'},
+        {'name': 'fare_amount', 'type': 'FLOAT'},
+        {'name': 'tip_amount', 'type': 'FLOAT'},
+        {'name': 'total_amount', 'type': 'FLOAT'},
+        {'name': 'payment_type', 'type': 'INTEGER'}
+    ]
+}
+
+# Clase de transformación (Debe estar definida para que el pipeline funcione)
+class LimpiarTransformar(beam.DoFn):
+    def process(self, element):
+        # Aquí va tu lógica de limpieza/transformación
+        # Por ahora, simplemente retornamos el elemento
+        yield element
+
+# Opciones del pipeline (puedes pasar argumentos por línea de comandos)
+options = PipelineOptions()
+
+with beam.Pipeline(options=options) as pipeline:
+    (
+        pipeline
+        | 'Leer archivo Parquet' >> beam.io.ReadFromParquet(archivo)
+        | 'Transformar' >> beam.ParDo(LimpiarTransformar())
+        | 'Escribir en BigQuery' >> beam.io.WriteToBigQuery(
+            table='proyecto-bigdata-460818:gcpdataset.viajes',
+            schema=schema,
+            create_disposition=beam.io.BigQueryDisposition.CREATE_IF_NEEDED,
+            write_disposition=beam.io.BigQueryDisposition.WRITE_APPEND,
+            custom_gcs_temp_location='gs://bcketgcp/temp',
+            method='FILE_LOADS'
+        )
+    )

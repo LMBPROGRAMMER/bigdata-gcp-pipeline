@@ -1,0 +1,36 @@
+#!/bin/bash
+# Script de ejecución batch para pipelines Dataflow
+# Ejecuta el procesamiento mensual de viajes (2022–2024)
+# Genera logs individuales por job y un registro general de ejecuciones exitosas
+
+#!/bin/bash
+
+# Definir el archivo de registro general si no está definido
+log_file="registro_general.txt"
+
+for y in 2022 2023 2024; do
+    for m in {1..12}; do
+        # Formatear el mes a dos dígitos (ej: 01, 02...)
+        month=$(printf "%02d" $m)
+        tag="$y-$month"
+        log_path="logs_jobs/log_$tag.txt"
+        
+        # Crear el directorio de logs si no existe
+        mkdir -p logs_jobs
+        
+        (
+            echo "Ejecutando job para: $tag"
+            
+            # Ejecución del pipeline de Python redirigiendo salida y errores al log
+            python3 pipeline_dataflow.py --year=$y --month=$month > "$log_path" 2>&1
+            
+            # Verificar si el comando anterior fue exitoso
+            if [ $? -eq 0 ]; then
+                echo "$tag" >> "$log_file"
+                echo " Job $tag completado y registrado."
+            else
+                echo " Error ejecutando job $tag. Revisa $log_path"
+            fi
+        )
+    done
+done
